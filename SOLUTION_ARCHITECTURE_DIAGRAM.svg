@@ -1,0 +1,171 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="100%" height="100%" style="background-color: #0b0f19; font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;">
+  <defs>
+    <linearGradient id="gradHeader" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3b82f6"/>
+      <stop offset="50%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#1e293b" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0.95"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- TITLE BAR -->
+  <rect x="40" y="30" width="1120" height="75" rx="16" fill="url(#cardGrad)" stroke="#334155" stroke-width="1.5" />
+  <circle cx="80" cy="67" r="22" fill="url(#gradHeader)" />
+  <path d="M72 67 L78 73 L88 61" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  
+  <text x="120" y="60" fill="#f8fafc" font-size="22" font-weight="800" letter-spacing="-0.5">DawaRakshak AI — Solution Architecture &amp; Data Pipeline</text>
+  <text x="120" y="82" fill="#94a3b8" font-size="12" font-weight="500">Enterprise Healthcare Deployment • Hospital Formulary &amp; Automated Dispensary Safety Architecture</text>
+
+  <!-- 4 PIPELINE PILLARS -->
+
+  <!-- 1. DATA INGESTION -->
+  <g transform="translate(40, 135)">
+    <rect width="255" height="420" rx="14" fill="url(#cardGrad)" stroke="#3b82f6" stroke-width="1.5"/>
+    <rect x="0" y="0" width="255" height="44" rx="14" fill="#1e3a8a" fill-opacity="0.4"/>
+    <text x="20" y="28" fill="#60a5fa" font-size="13" font-weight="700">01. HOSPITAL INGESTION</text>
+
+    <!-- Sub-boxes -->
+    <rect x="18" y="65" width="219" height="70" rx="10" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="90" fill="#f1f5f9" font-size="12" font-weight="700">HIS / EMR Interface</text>
+    <text x="30" y="112" fill="#94a3b8" font-size="10">API Integration with Hospital ERP</text>
+    <text x="30" y="125" fill="#64748b" font-size="9">(HL7 / FHIR / Indian ABDM)</text>
+
+    <rect x="18" y="150" width="219" height="70" rx="10" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="175" fill="#f1f5f9" font-size="12" font-weight="700">Inventory Stock Intake</text>
+    <text x="30" y="197" fill="#94a3b8" font-size="10">Automated CSV / Invoice Parser</text>
+    <text x="30" y="210" fill="#64748b" font-size="9">70,000+ Indian generic brand mappings</text>
+
+    <rect x="18" y="235" width="219" height="85" rx="10" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="260" fill="#f1f5f9" font-size="12" font-weight="700">Physical Dispensary Grid</text>
+    <text x="30" y="282" fill="#94a3b8" font-size="10">Rack, Shelf Row &amp; Bin indexing</text>
+    <text x="30" y="297" fill="#38bdf8" font-size="10" font-weight="600">3D Coordinate Matrix [x, y, z]</text>
+
+    <!-- Badge -->
+    <rect x="18" y="340" width="219" height="55" rx="10" fill="#1e293b" stroke="#1e40af"/>
+    <text x="30" y="362" fill="#93c5fd" font-size="10" font-weight="700">UPSTREAM INTERVENTION</text>
+    <text x="30" y="379" fill="#cbd5e1" font-size="9">Operates during stock intake,</text>
+    <text x="30" y="391" fill="#cbd5e1" font-size="9">eliminating billing counter fatigue</text>
+  </g>
+
+  <!-- ARROW 1 -> 2 -->
+  <path d="M305 340 L325 340" stroke="#60a5fa" stroke-width="3" stroke-linecap="round"/>
+  <polygon points="325,335 335,340 325,345" fill="#60a5fa"/>
+
+  <!-- 2. 6-SIGNAL DETECTION ENGINE -->
+  <g transform="translate(335, 135)">
+    <rect width="270" height="420" rx="14" fill="url(#cardGrad)" stroke="#818cf8" stroke-width="2"/>
+    <rect x="0" y="0" width="270" height="44" rx="14" fill="#3730a3" fill-opacity="0.4"/>
+    <text x="20" y="28" fill="#a5b4fc" font-size="13" font-weight="700">02. 6-SIGNAL ENGINE</text>
+
+    <!-- Signal List -->
+    <g transform="translate(16, 60)">
+      <rect width="238" height="48" rx="8" fill="#0f172a" stroke="#334155"/>
+      <text x="14" y="22" fill="#38bdf8" font-size="11" font-weight="700">1. Orthographic Similarity</text>
+      <text x="14" y="38" fill="#94a3b8" font-size="9.5">Levenshtein &amp; RapidFuzz String Distance</text>
+    </g>
+
+    <g transform="translate(16, 116)">
+      <rect width="238" height="48" rx="8" fill="#0f172a" stroke="#334155"/>
+      <text x="14" y="22" fill="#818cf8" font-size="11" font-weight="700">2. Phonetic Sound-Alike</text>
+      <text x="14" y="38" fill="#94a3b8" font-size="9.5">Soundex &amp; Double Metaphone Keys</text>
+    </g>
+
+    <g transform="translate(16, 172)">
+      <rect width="238" height="48" rx="8" fill="#0f172a" stroke="#334155"/>
+      <text x="14" y="22" fill="#fbbf24" font-size="11" font-weight="700">3. Strength &amp; Dosage Conflict</text>
+      <text x="14" y="38" fill="#94a3b8" font-size="9.5">10x Overdose Risk (e.g. 5mg vs 50mg)</text>
+    </g>
+
+    <g transform="translate(16, 228)">
+      <rect width="238" height="48" rx="8" fill="#0f172a" stroke="#334155"/>
+      <text x="14" y="22" fill="#34d399" font-size="11" font-weight="700">4. Dosage Form Matrix</text>
+      <text x="14" y="38" fill="#94a3b8" font-size="9.5">Ampoule / Vial / Strip Foil packaging</text>
+    </g>
+
+    <g transform="translate(16, 284)">
+      <rect width="238" height="52" rx="8" fill="#450a0a" stroke="#ef4444" stroke-width="1.5"/>
+      <text x="14" y="22" fill="#f87171" font-size="11" font-weight="800">5. Physical Shelf Proximity</text>
+      <text x="14" y="40" fill="#fca5a5" font-size="9.5">Euclidean Rack Distance calculation</text>
+    </g>
+
+    <g transform="translate(16, 344)">
+      <rect width="238" height="48" rx="8" fill="#0f172a" stroke="#334155"/>
+      <text x="14" y="22" fill="#c084fc" font-size="11" font-weight="700">6. Tall Man Rule Capitalizer</text>
+      <text x="14" y="38" fill="#94a3b8" font-size="9.5">FDA / ISMP / CDSCO standardization</text>
+    </g>
+  </g>
+
+  <!-- ARROW 2 -> 3 -->
+  <path d="M615 340 L635 340" stroke="#818cf8" stroke-width="3" stroke-linecap="round"/>
+  <polygon points="635,335 645,340 635,345" fill="#818cf8"/>
+
+  <!-- 3. EXPLAINABLE AI & OPTIMIZER -->
+  <g transform="translate(645, 135)">
+    <rect width="250" height="420" rx="14" fill="url(#cardGrad)" stroke="#fbbf24" stroke-width="1.5"/>
+    <rect x="0" y="0" width="250" height="44" rx="14" fill="#78350f" fill-opacity="0.4"/>
+    <text x="20" y="28" fill="#fde68a" font-size="13" font-weight="700">03. EXPLAINABILITY &amp; OPT</text>
+
+    <!-- Content -->
+    <rect x="18" y="65" width="214" height="75" rx="10" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="90" fill="#f1f5f9" font-size="12" font-weight="700">100% Explainable Score</text>
+    <text x="30" y="110" fill="#94a3b8" font-size="10">Full factor attribution</text>
+    <text x="30" y="125" fill="#f59e0b" font-size="9.5" font-weight="600">"88% Soundex + Adjacent Shelf"</text>
+
+    <rect x="18" y="155" width="214" height="85" rx="10" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="180" fill="#f1f5f9" font-size="12" font-weight="700">Shelf Re-Spacing Alg.</text>
+    <text x="30" y="202" fill="#94a3b8" font-size="10">Computes global optimal</text>
+    <text x="30" y="217" fill="#94a3b8" font-size="10">rack locations to maximize</text>
+    <text x="30" y="232" fill="#34d399" font-size="9.5" font-weight="600">physical separation buffer (&gt;3m)</text>
+
+    <rect x="18" y="255" width="214" height="75" rx="10" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="280" fill="#f1f5f9" font-size="12" font-weight="700">Regulatory Audit Trail</text>
+    <text x="30" y="302" fill="#94a3b8" font-size="10">NABH &amp; CDSCO compliance</text>
+    <text x="30" y="317" fill="#64748b" font-size="9">Logged with Pharmacist ID</text>
+  </g>
+
+  <!-- ARROW 3 -> 4 -->
+  <path d="M905 340 L925 340" stroke="#fbbf24" stroke-width="3" stroke-linecap="round"/>
+  <polygon points="925,335 935,340 925,345" fill="#fbbf24"/>
+
+  <!-- 4. HUMAN-IN-THE-LOOP DISPENSARY -->
+  <g transform="translate(935, 135)">
+    <rect width="225" height="420" rx="14" fill="url(#cardGrad)" stroke="#34d399" stroke-width="1.5"/>
+    <rect x="0" y="0" width="225" height="44" rx="14" fill="#064e3b" fill-opacity="0.4"/>
+    <text x="18" y="28" fill="#a7f3d0" font-size="13" font-weight="700">04. HUMAN-IN-THE-LOOP</text>
+
+    <!-- Content -->
+    <rect x="16" y="65" width="193" height="75" rx="10" fill="#0f172a" stroke="#334155"/>
+    <text x="26" y="90" fill="#f1f5f9" font-size="11.5" font-weight="700">Licensed Pharmacist</text>
+    <text x="26" y="110" fill="#94a3b8" font-size="9.5">Digital Sign-Off on</text>
+    <text x="26" y="125" fill="#34d399" font-size="9.5" font-weight="600">Physical Re-location Plan</text>
+
+    <rect x="16" y="155" width="193" height="75" rx="10" fill="#0f172a" stroke="#334155"/>
+    <text x="26" y="180" fill="#f1f5f9" font-size="11.5" font-weight="700">Tall Man Label Print</text>
+    <text x="26" y="202" fill="#94a3b8" font-size="9.5">Generates bin bar codes</text>
+    <text x="26" y="217" fill="#60a5fa" font-size="9.5" font-weight="600">e.g. metFORMIN vs</text>
+    <text x="26" y="230" fill="#60a5fa" font-size="9.5" font-weight="600">metroNIDAZOLE</text>
+
+    <rect x="16" y="245" width="193" height="90" rx="10" fill="#022c22" stroke="#10b981"/>
+    <text x="26" y="270" fill="#6ee7b7" font-size="11" font-weight="800">CLINICAL IMPACT</text>
+    <text x="26" y="290" fill="#e2e8f0" font-size="9.5">• Zero Dispensing Mix-Ups</text>
+    <text x="26" y="306" fill="#e2e8f0" font-size="9.5">• Zero Malpractice Lawsuits</text>
+    <text x="26" y="322" fill="#e2e8f0" font-size="9.5">• Higher NABH Score</text>
+  </g>
+
+  <!-- BOTTOM COMPARISON BANNER -->
+  <g transform="translate(40, 580)">
+    <rect width="1120" height="70" rx="12" fill="#0f172a" stroke="#334155"/>
+    <text x="30" y="30" fill="#ef4444" font-size="12" font-weight="700">Why Legacy Solutions Fail:</text>
+    <text x="30" y="50" fill="#94a3b8" font-size="11">Paper Wall Charts become outdated immediately; Barcode Scanners only verify after picking and miss adjacent physical rack slips.</text>
+
+    <text x="640" y="30" fill="#10b981" font-size="12" font-weight="700">The DawaRakshak Edge:</text>
+    <text x="640" y="50" fill="#cbd5e1" font-size="11">Solves the crisis BEFORE picking occurs by guaranteeing safe 3D physical separation in pharmacy racks.</text>
+  </g>
+</svg>
