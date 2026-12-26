@@ -42,7 +42,14 @@ const names = ['Pharmacy Tester','Stock Owner'];
   page.setDefaultTimeout(12000);
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
-  async function login(username){await page.getByLabel('Username',{exact:true}).fill(username);await page.getByLabel('Password',{exact:true}).fill(password);await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.getByRole('navigation',{name:'Main',exact:true}).waitFor();}
+  async function login(username){
+    // Registration has the same field labels; wait for its replacement before typing.
+    await page.getByRole('heading',{name:'Sign in to DawaRakshak',exact:true}).waitFor();
+    await page.getByLabel('Username',{exact:true}).fill(username);
+    await page.getByLabel('Password',{exact:true}).fill(password);
+    await page.getByRole('button',{name:'Sign in',exact:true}).click();
+    await page.getByRole('navigation',{name:'Main',exact:true}).waitFor();
+  }
   async function logout(){await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.getByRole('heading',{name:'Sign in to DawaRakshak',exact:true}).waitFor();}
   async function nav(name){await page.getByRole('navigation',{name:'Main',exact:true}).getByRole('link',{name,exact:false}).click();await page.getByRole('heading',{name:name==='Settings'?'Workspace settings':name,exact:true,level:1}).waitFor();}
   async function importFile(payload){
