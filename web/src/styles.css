@@ -507,3 +507,7 @@ tbody td:last-child { padding-right: 16px; }
 .auth-local { display:flex; align-items:center; justify-content:center; gap:6px; margin-top:24px; padding-top:18px; border-top:1px solid var(--line); color:#597066; font-size:.74rem; }
 .auth-card .auth-safety { margin-top:12px; text-align:center; font-size:.72rem; }
 @media(max-width:480px) { .auth-wrap {padding:18px 12px} .auth-card {padding:24px 20px} .auth-card h1 {font-size:1.55rem} }
+
+.registration-entry { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:20px; padding-top:18px; border-top:1px solid var(--line); font-size:.83rem; color:var(--muted); }
+.registration-success { margin-top:22px; }
+.registration-success > p { margin:12px 0 16px; }

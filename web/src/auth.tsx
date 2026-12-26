@@ -6,8 +6,10 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, ShieldPlus } from 'luc
 import { post, request } from './api'
 import { Loading, Notice } from './components'
 
-export interface User { id: number; username: string; name: string; role: 'admin' | 'reviewer' | 'staff'; active: boolean }
+export interface User { id: number; username: string; name: string; role: 'admin' | 'reviewer' | 'staff' | 'pending'; active: boolean }
 interface AuthStatus { setup_required: boolean; user: User | null }
+interface RegistrationResult { created: boolean; requires_approval: boolean; username: string; name: string }
+type AccessMode = 'login' | 'setup' | 'register'
 const UserContext = createContext<User | null>(null)
 export function useUser() { return useContext(UserContext)! }
 
@@ -18,7 +20,7 @@ function returnPath(value: string | null): string {
   return '/practice/review'
 }
 
-function authPath(page: 'login' | 'setup', destination: string | null): string {
+function authPath(page: AccessMode, destination: string | null): string {
   return '/' + page + (destination ? '?next=' + encodeURIComponent(returnPath(destination)) : '')
 }
 
@@ -32,6 +34,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
   })
   const isLogin = location.pathname === '/login'
   const isSetup = location.pathname === '/setup'
+  const isRegister = location.pathname === '/register'
   const destination = new URLSearchParams(location.search).get('next')
 
   useEffect(() => {
@@ -45,21 +48,22 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }, [client])
 
   useEffect(() => {
-    if (isLogin || isSetup) document.title = (isSetup ? 'Set up workspace' : 'Sign in') + ' | DawaRakshak'
-  }, [isLogin, isSetup])
+    if (isLogin || isSetup || isRegister) document.title = (isSetup ? 'Set up workspace' : isRegister ? 'Create account' : 'Sign in') + ' | DawaRakshak'
+  }, [isLogin, isSetup, isRegister])
 
   if (status.isPending) return <div className="auth-wrap"><Loading text="Opening your workspace…" /></div>
   if (status.isError) return <div className="auth-wrap"><Notice tone="error">{status.error.message} <button className="text-button" onClick={() => status.refetch()}>Retry</button></Notice></div>
 
   if (!status.data.user) {
-    if (!isLogin && !isSetup) {
+    if (!isLogin && !isSetup && !isRegister) {
       const requested = location.pathname === '/' ? null : location.pathname + location.search
       return <Navigate replace to={authPath('login', requested)} />
     }
+    if (isRegister && status.data.setup_required) return <Navigate replace to={authPath('setup', destination)} />
     if (isSetup && !status.data.setup_required) return <Navigate replace to={authPath('login', destination)} />
     return <AccessForm
-      key={isSetup ? 'setup' : 'login'}
-      setup={isSetup}
+      key={isSetup ? 'setup' : isRegister ? 'register' : 'login'}
+      mode={isSetup ? 'setup' : isRegister ? 'register' : 'login'}
       setupAvailable={status.data.setup_required}
       destination={destination}
       done={user => {
@@ -69,20 +73,25 @@ export function AuthGate({ children }: { children: ReactNode }) {
     />
   }
 
-  if (isLogin || isSetup) return <Navigate replace to={returnPath(destination)} />
+  if (isLogin || isSetup || isRegister) return <Navigate replace to={returnPath(destination)} />
   return <UserContext.Provider value={status.data.user}>{children}</UserContext.Provider>
 }
 
-function AccessForm({ setup, setupAvailable, destination, done }: {
-  setup: boolean; setupAvailable: boolean; destination: string | null; done: (user: User) => void;
+function AccessForm({ mode, setupAvailable, destination, done }: {
+  mode: AccessMode; setupAvailable: boolean; destination: string | null; done: (user: User) => void;
 }) {
-  const [username, setUsername] = useState('')
+  const setup = mode === 'setup'
+  const registering = mode === 'register'
+  const creating = setup || registering
+  const previous = useLocation().state as { registeredUsername?: string } | null
+  const [username, setUsername] = useState(!creating && typeof previous?.registeredUsername === 'string' ? previous.registeredUsername : '')
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
   const [visible, setVisible] = useState(false)
   const [help, setHelp] = useState(false)
   const [error, setError] = useState('')
+  const [created, setCreated] = useState<RegistrationResult | null>(null)
   const save = useMutation({
     mutationFn: () => post<User>('/api/auth/' + (setup ? 'setup' : 'login'), {
       username, password, ...(setup ? { name, role: 'admin' } : {}),
@@ -90,29 +99,45 @@ function AccessForm({ setup, setupAvailable, destination, done }: {
     onSuccess: done,
   })
 
+  const registration = useMutation({
+    mutationFn: () => post<RegistrationResult>('/api/auth/register', { name, username, password, confirm_password: confirmation }),
+    onSuccess: setCreated,
+  })
+  const busy = save.isPending || registration.isPending
+
   function submit(event: FormEvent) {
     event.preventDefault()
-    if (setup && password !== confirmation) {
+    if (creating && password !== confirmation) {
       setError('The passwords do not match. Please enter them again.')
       return
     }
     setError('')
-    save.mutate()
+    if (registering) registration.mutate()
+    else save.mutate()
   }
 
   return <main className="auth-wrap">
     <section className="paper auth-card" aria-labelledby="access-heading">
       <div className="auth-brand"><ShieldPlus size={30} aria-hidden="true" /><strong>DawaRakshak</strong></div>
       <p className="eyebrow">LOCAL PHARMACY WORKSPACE</p>
-      <h1 id="access-heading">{setup ? 'Set up your workspace' : 'Sign in to DawaRakshak'}</h1>
-      <p className="muted">{setup
-        ? 'Create the first administrator account for this computer. Your existing stock and reviews will be kept.'
+      <h1 id="access-heading">{created ? 'Account created' : setup ? 'Set up your workspace' : registering ? 'Create your account' : 'Sign in to DawaRakshak'}</h1>
+      <p className="muted">{created
+        ? 'Your personal account has been registered. An administrator needs to approve your access before you can sign in.'
+        : setup ? 'Create the first administrator account for this computer. Your existing stock and reviews will be kept.'
+        : registering ? 'Register with your own details. Your workspace administrator will review your request and assign the appropriate access.'
         : 'Access your inventory, review medicine pairs and follow up on safety actions.'}</p>
 
-      <form onSubmit={submit} aria-label={setup ? 'Create administrator account' : 'Sign in'}>
-        <fieldset className="access-fields" disabled={save.isPending}>
-          <legend className="sr-only">{setup ? 'Administrator details' : 'Sign-in details'}</legend>
-          {setup && <label className="field">
+      {created
+        ? <div className="registration-success">
+          <Notice tone="success"><strong>{created.name}</strong>, your account <strong>{created.username}</strong> has been created.</Notice>
+          <p className="muted small">Ask your workspace administrator to approve your account in Settings. You will then use your own username and password.</p>
+          <Link className="button button-primary access-submit" to={authPath('login', destination)}
+            state={{ registeredUsername: created.username }}>Go to sign in<ArrowRight size={17} aria-hidden="true" /></Link>
+        </div>
+        : <form onSubmit={submit} aria-label={setup ? 'Create administrator account' : registering ? 'Create account' : 'Sign in'}>
+        <fieldset className="access-fields" disabled={busy}>
+          <legend className="sr-only">{creating ? 'Account details' : 'Sign-in details'}</legend>
+          {creating && <label className="field">
             <span>Your full name</span>
             <input required minLength={2} maxLength={100} value={name} onChange={e => setName(e.target.value)} autoComplete="name" />
           </label>}
@@ -125,31 +150,32 @@ function AccessForm({ setup, setupAvailable, destination, done }: {
           <div className="field">
             <label htmlFor="access-password" className="access-label">Password</label>
             <div className="password-control">
-              <input id="access-password" required type={visible ? 'text' : 'password'} minLength={setup ? 12 : 1}
+              <input id="access-password" required type={visible ? 'text' : 'password'} minLength={creating ? 12 : 1}
                 maxLength={128} value={password} onChange={e => { setPassword(e.target.value); setError('') }}
-                autoComplete={setup ? 'new-password' : 'current-password'} placeholder={setup ? 'At least 12 characters' : 'Enter your password'}
-                aria-describedby={setup ? 'password-hint' : undefined} />
+                autoComplete={creating ? 'new-password' : 'current-password'} placeholder={creating ? 'At least 12 characters' : 'Enter your password'}
+                aria-describedby={creating ? 'password-hint' : undefined} />
               <button type="button" className="password-toggle" aria-label={visible ? 'Hide password' : 'Show password'}
                 aria-pressed={visible} onClick={() => setVisible(!visible)}>
                 {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
               </button>
             </div>
-            {setup && <small id="password-hint">Use at least 12 characters and keep the password somewhere you can recover it.</small>}
+            {creating && <small id="password-hint">Use at least 12 characters and keep the password somewhere you can recover it.</small>}
           </div>
-          {setup && <label className="field">
+          {creating && <label className="field">
             <span>Confirm password</span>
             <input required type={visible ? 'text' : 'password'} minLength={12} maxLength={128} autoComplete="new-password"
               value={confirmation} onChange={e => { setConfirmation(e.target.value); setError('') }} />
           </label>}
           {error && <Notice tone="error">{error}</Notice>}
           {save.isError && <Notice tone="error">{save.error.message}</Notice>}
+          {registration.isError && <Notice tone="error">{registration.error.message}</Notice>}
           <button className="button button-primary access-submit" disabled={save.isPending}>
-            {save.isPending ? 'Please wait…' : setup ? 'Create workspace' : 'Sign in'}<ArrowRight size={17} aria-hidden="true" />
+            {busy ? 'Please wait…' : setup ? 'Create workspace' : registering ? 'Create account' : 'Sign in'}<ArrowRight size={17} aria-hidden="true" />
           </button>
         </fieldset>
-      </form>
+      </form>}
 
-      {setup
+      {!created && (creating
         ? <Link className="inline-link access-back" to={authPath('login', destination)}><ArrowLeft size={15} aria-hidden="true" />Back to sign in</Link>
         : <>
           <div className="login-support">
@@ -157,12 +183,16 @@ function AccessForm({ setup, setupAvailable, destination, done }: {
             <button type="button" className="text-button" aria-expanded={help} onClick={() => setHelp(!help)}>Trouble signing in?</button>
           </div>
           {help && <Notice>Contact your workspace administrator to check your username or reset your password.</Notice>}
+          <div className="registration-entry">
+            <span>New to DawaRakshak?</span>
+            <Link className="button button-secondary" to={authPath('register', destination)}>Create account<ArrowRight size={15} aria-hidden="true" /></Link>
+          </div>
           {setupAvailable && <div className="first-time-setup">
             <strong>First time on this computer?</strong>
             <p>Create the administrator account once, then add staff accounts from Settings.</p>
             <Link className="inline-link" to={authPath('setup', destination)}>Set up workspace<ArrowRight size={15} aria-hidden="true" /></Link>
           </div>}
-        </>}
+        </>)}
       <p className="auth-local"><LockKeyhole size={14} aria-hidden="true" />Local workspace on this computer</p>
       <p className="muted small auth-safety">Stock screening supports pharmacist review. It does not authorise dispensing or establish that a medicine is safe.</p>
     </section>

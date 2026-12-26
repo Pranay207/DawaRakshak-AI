@@ -25,6 +25,11 @@ class Credentials(Input):
     username: str = Field(min_length=3, max_length=64)
     password: Password = Field(min_length=1, max_length=128)
 
+class RegistrationInput(Credentials):
+    name: str = Field(min_length=2, max_length=100)
+    password: Password = Field(min_length=12, max_length=128)
+    confirm_password: Password = Field(min_length=12, max_length=128)
+
 class NewUser(Credentials):
     name: str = Field(min_length=2, max_length=100)
     role: Literal["admin", "reviewer", "staff"] = "staff"
@@ -98,6 +103,30 @@ def attach_operations(app, unpack, persist_import):
         automatic_backup(engine())
         return result
 
+    @app.post("/api/auth/register", status_code=201)
+    def register(details: RegistrationInput):
+        import time
+        if details.password != details.confirm_password:
+            raise HTTPException(422, "The passwords do not match. Please enter them again.")
+        username = username_key(details.username)
+        with write_session(engine()) as session:
+            administrator = session.scalar(select(User.id).where(User.role == "admin", User.active.is_(True)).limit(1))
+            if administrator is None:
+                raise HTTPException(409, "Please set up the workspace administrator before creating staff accounts.")
+            attempts = [t for t in getattr(app.state, "registration_attempts", []) if t > time.monotonic() - 300]
+            app.state.registration_attempts = attempts
+            if len(attempts) >= 10:
+                raise HTTPException(429, "Too many account requests. Please wait five minutes and try again.")
+            attempts.append(time.monotonic())
+            if session.scalar(select(User.id).where(User.username == username)):
+                raise HTTPException(409, "That username is already in use. Please choose another username.")
+            user = User(username=username, name=details.name, password_hash=password_hash(details.password),
+                        role="pending", active=False)
+            session.add(user)
+            session.flush()
+            audit(session, "system", "registration_requested", user.name, user_details(user))
+            return {"created": True, "requires_approval": True, "username": user.username, "name": user.name}
+
     @app.post("/api/auth/login")
     def login(details: Credentials, response: Response):
         import time
@@ -112,7 +141,12 @@ def attach_operations(app, unpack, persist_import):
             if dummy is None:
                 dummy = app.state.dummy_password = password_hash("invalid-local-password")
             valid = check_password(details.password, user.password_hash if user else dummy)
-            if not user or not user.active or not valid:
+            if not user or not valid:
+                attempts.append(time.monotonic())
+                raise HTTPException(401, "The username or password is incorrect.")
+            if user.role == "pending":
+                raise HTTPException(403, "Your account is awaiting administrator approval. Please contact your workspace administrator.")
+            if not user.active or user.role not in ("admin", "reviewer", "staff"):
                 attempts.append(time.monotonic())
                 raise HTTPException(401, "The username or password is incorrect.")
             app.state.login_attempts = []

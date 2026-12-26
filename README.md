@@ -13,7 +13,7 @@ Alternatively:
 & './start_app.ps1'
 ```
 
-Open http://127.0.0.1:8765/login to sign in. On a new installation, choose **Set up workspace** to open `/setup` and create the first administrator account with a password of at least 12 characters. Setup includes password confirmation and is available only before an administrator exists. Other staff accounts are created by an administrator in Settings. Existing inventory and reviews are retained. Keep the server terminal open; Ctrl+C stops it. Relaunching reopens the same database.
+Open http://127.0.0.1:8765/login to sign in. On a new installation, choose **Set up workspace** to open `/setup` and create the first administrator account with a password of at least 12 characters. Setup includes password confirmation and is available only before an administrator exists. Choose **Create account** on the sign-in page, or open `/register`, to register with your full name, username, password and confirmation. New personal accounts await administrator approval. An administrator approves the request and assigns a role under **Settings → Staff accounts**; the new user then signs in with their own credentials. Administrators can also create accounts directly in Settings. Existing inventory and reviews are retained. Keep the server terminal open; Ctrl+C stops it. Relaunching reopens the same database.
 
 ## Complete workflow
 
@@ -29,7 +29,7 @@ Open http://127.0.0.1:8765/login to sign in. On a new installation, choose **Set
 
 ## Access and recovery
 
-Staff can import stock, upload photos and complete their own tasks. Reviewers can additionally decide pairs, assign actions and verify someone else's completion. Administrators also manage users/backups. Each person's actions should use their own account. The last active administrator cannot be disabled or demoted.
+Staff can import stock, upload photos and complete their own tasks. Reviewers can additionally decide pairs, assign actions and verify someone else's completion. Administrators also manage users/backups. Each person's actions should use their own account. Public registration creates an inactive pending account, grants no workspace access and never lets the registrant choose a role. Approval is required before sign-in. Registration attempts are limited to ten per five minutes on this installation. The last active administrator cannot be disabled or demoted.
 
 Passwords use salted PBKDF2-HMAC-SHA256 (600,000 iterations). Sessions use random server-side tokens with an eight-hour lifetime and HttpOnly/SameSite cookies. Password/access changes revoke affected sessions. The server binds to loopback and checks local hostnames and a custom request header for writes. This is a single-computer installation; it is not configured for network or cloud deployment.
 

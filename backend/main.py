@@ -144,7 +144,7 @@ def create_app(database_path: Path | None = None) -> FastAPI:
         if path.startswith("/api/") and path != "/api/health":
             user = await run_in_threadpool(identify, app.state.engine, request.cookies.get(COOKIE))
             request.state.user = user
-            public = path in ("/api/auth/status", "/api/auth/setup", "/api/auth/login")
+            public = path in ("/api/auth/status", "/api/auth/setup", "/api/auth/login", "/api/auth/register")
             if not public and user is None:
                 return JSONResponse({"detail": "Please sign in to your local workspace."}, status_code=401)
             if user and path.startswith("/api/admin/") and user["role"] != "admin":
@@ -336,6 +336,7 @@ def create_app(database_path: Path | None = None) -> FastAPI:
 
     @app.get("/", include_in_schema=False)
     @app.get("/login", include_in_schema=False)
+    @app.get("/register", include_in_schema=False)
     @app.get("/setup", include_in_schema=False)
     def index():
         return frontend()

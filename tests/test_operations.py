@@ -358,7 +358,7 @@ def test_task_owner_permissions_manual_reopen_and_export(app_client):
     assert change_task(c, new_completion.json(), "verify").status_code == 200
 
 
-@pytest.mark.parametrize("route", ["/", "/login", "/setup"])
+@pytest.mark.parametrize("route", ["/", "/login", "/setup", "/register"])
 def test_auth_pages_are_directly_accessible_without_a_session(tmp_path, monkeypatch, route):
     import backend.main as application
     build = tmp_path / "frontend"
@@ -373,3 +373,109 @@ def test_auth_pages_are_directly_accessible_without_a_session(tmp_path, monkeypa
         assert response.headers["cache-control"] == "no-store"
         assert c.get("/api/pharmacy/inventory").status_code == 401
         assert c.get("/api/auth/status").json()["setup_required"] is True
+
+
+def registration_details(**changes):
+    details = {"name":"Personal Account Tester","username":"personal.user","password":"  Personal-Password-2026  ",
+               "confirm_password":"  Personal-Password-2026  "}
+    return {**details, **changes}
+
+
+def test_personal_registration_approval_and_login_use_own_credentials(app_client):
+    c = app_client
+    post(c, "/api/auth/logout", {})
+    details = registration_details(username="Personal.User")
+    created = post(c, "/api/auth/register", details)
+    assert created.status_code == 201, created.text
+    assert created.json() == {"created":True,"requires_approval":True,"username":"personal.user","name":details["name"]}
+    assert "set-cookie" not in created.headers
+    assert c.get("/api/auth/status").json()["user"] is None
+    assert c.get("/api/pharmacy/inventory").status_code == 401
+    bad = post(c, "/api/auth/login", {"username":"personal.user","password":"Wrong-Password-2026"})
+    assert bad.status_code == 401
+    pending = post(c, "/api/auth/login", {"username":"personal.user","password":details["password"]})
+    assert pending.status_code == 403
+    assert "awaiting administrator approval" in pending.json()["detail"]
+    assert c.get("/api/admin/users").status_code == 401
+    login(c)
+    requested = next(u for u in c.get("/api/users").json() if u["username"] == "personal.user")
+    assert requested["role"] == "pending" and requested["active"] is False
+    approval = post(c, f"/api/admin/users/{requested['id']}", {"role":"staff","active":True})
+    assert approval.status_code == 200
+    audit = c.get("/api/admin/audit").json()
+    assert any(a["kind"] == "registration_requested" and a["details"]["id"] == requested["id"] for a in audit)
+    post(c, "/api/auth/logout", {})
+    signed_in = post(c, "/api/auth/login", {"username":"personal.user","password":details["password"]})
+    assert signed_in.status_code == 200, signed_in.text
+    assert signed_in.json()["name"] == details["name"]
+    assert signed_in.json()["role"] == "staff"
+    assert c.get("/api/pharmacy/inventory").status_code == 200
+    assert c.get("/api/admin/backups").status_code == 403
+    assert post(c, "/api/practice/pairs/1/reviews", {"version":1,"decision":"confirmed"}).status_code == 403
+
+
+@pytest.mark.parametrize("extra", [{"role":"admin"},{"role":"reviewer"},{"role":"staff"},{"active":True}])
+def test_registration_cannot_choose_a_role_or_grant_access(app_client, extra):
+    c = app_client
+    result = post(c, "/api/auth/register", registration_details(**extra))
+    assert result.status_code == 422
+    assert len(c.get("/api/users").json()) == 1
+
+
+@pytest.mark.parametrize("changes", [
+    {"confirm_password":"Different-Password-2026"},
+    {"password":"short","confirm_password":"short"},
+    {"name":"  "},
+    {"username":"invalid username"},
+    {"username":"..invalid"},
+])
+def test_invalid_registration_creates_no_account(app_client, changes):
+    c = app_client
+    result = post(c, "/api/auth/register", registration_details(**changes))
+    assert result.status_code == 422, result.text
+    assert len(c.get("/api/users").json()) == 1
+
+
+def test_registration_rejects_existing_username_without_changing_account(app_client):
+    c = app_client
+    before = c.get("/api/users").json()
+    result = post(c, "/api/auth/register", registration_details(username="ADMIN"))
+    assert result.status_code == 409
+    assert "already in use" in result.json()["detail"]
+    assert c.get("/api/users").json() == before
+    post(c, "/api/auth/logout", {})
+    login(c)
+
+
+def test_registration_preserves_first_administrator_setup(tmp_path):
+    with TestClient(create_app(tmp_path/"first-setup.sqlite3"),base_url="http://localhost") as c:
+        result = post(c, "/api/auth/register", registration_details())
+        assert result.status_code == 409
+        assert c.get("/api/auth/status").json()["setup_required"] is True
+        assert setup(c)["role"] == "admin"
+
+
+def test_registration_uses_local_write_protection_and_attempt_limit(app_client):
+    import time
+    c = app_client
+    denied = c.post("/api/auth/register",json=registration_details())
+    assert denied.status_code == 403
+    c.app.state.registration_attempts = [time.monotonic()] * 10
+    limited = post(c, "/api/auth/register", registration_details())
+    assert limited.status_code == 429
+    assert len(c.get("/api/users").json()) == 1
+
+
+def test_pending_registration_survives_restart_and_needs_approval(tmp_path):
+    database = tmp_path/"registered-account.sqlite3"
+    details = registration_details()
+    with TestClient(create_app(database),base_url="http://localhost") as c:
+        setup(c)
+        assert post(c, "/api/auth/register",details).status_code == 201
+    with TestClient(create_app(database),base_url="http://localhost") as c:
+        assert post(c, "/api/auth/login",{"username":details["username"],"password":details["password"]}).status_code == 403
+        login(c)
+        user = next(u for u in c.get("/api/users").json() if u["username"] == details["username"])
+        assert post(c, f"/api/admin/users/{user['id']}",{"role":"staff","active":True}).status_code == 200
+        post(c, "/api/auth/logout",{})
+        assert post(c, "/api/auth/login",{"username":details["username"],"password":details["password"]}).status_code == 200

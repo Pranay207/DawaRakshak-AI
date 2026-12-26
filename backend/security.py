@@ -44,7 +44,7 @@ def identify(engine, token: str | None):
         if login is None or login.expires <= now():
             return None
         user = session.get(User, login.user_id)
-        return user_details(user) if user and user.active else None
+        return user_details(user) if user and user.active and user.role in ("admin", "reviewer", "staff") else None
 
 def sign_in(session, user: User, response):
     token = secrets.token_urlsafe(32)
