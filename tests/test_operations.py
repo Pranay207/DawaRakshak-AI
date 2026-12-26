@@ -479,3 +479,56 @@ def test_pending_registration_survives_restart_and_needs_approval(tmp_path):
         assert post(c, f"/api/admin/users/{user['id']}",{"role":"staff","active":True}).status_code == 200
         post(c, "/api/auth/logout",{})
         assert post(c, "/api/auth/login",{"username":details["username"],"password":details["password"]}).status_code == 200
+
+
+@pytest.mark.parametrize("role,portal", [("admin","admin"),("staff","team"),("reviewer","team")])
+def test_sign_in_portal_preserves_assigned_permissions(app_client, role, portal):
+    c = app_client
+    username = "admin" if role == "admin" else "portal." + role
+    if role != "admin":
+        account(c, username, role)
+    post(c, "/api/auth/logout", {})
+    result = post(c, "/api/auth/login", {"username":username,"password":PASSWORD,"portal":portal})
+    assert result.status_code == 200, result.text
+    assert result.json()["role"] == role
+    assert c.get("/api/auth/status").json()["user"]["username"] == username
+    assert c.get("/api/admin/backups").status_code == (200 if role == "admin" else 403)
+
+
+@pytest.mark.parametrize("role,portal", [("admin","team"),("staff","admin"),("reviewer","admin")])
+def test_wrong_sign_in_portal_does_not_create_a_session(app_client, role, portal):
+    c = app_client
+    username = "admin" if role == "admin" else "portal." + role
+    if role != "admin":
+        account(c, username, role)
+    post(c, "/api/auth/logout", {})
+    result = post(c, "/api/auth/login", {"username":username,"password":PASSWORD,"portal":portal})
+    assert result.status_code == 403
+    guidance = "Choose Administrator" if role == "admin" else "Choose Pharmacy team"
+    assert guidance in result.json()["detail"]
+    assert "set-cookie" not in result.headers
+    assert c.get("/api/auth/status").json()["user"] is None
+    assert c.get("/api/admin/backups").status_code == 401
+
+
+@pytest.mark.parametrize("portal", ["admin","team"])
+def test_wrong_password_is_generic_in_both_sign_in_portals(app_client, portal):
+    c = app_client
+    post(c, "/api/auth/logout", {})
+    result = post(c, "/api/auth/login", {"username":"admin","password":"Incorrect-Password-2026","portal":portal})
+    assert result.status_code == 401
+    assert result.json()["detail"] == "The username or password is incorrect."
+    assert c.get("/api/auth/status").json()["user"] is None
+
+
+@pytest.mark.parametrize("portal", ["admin","team"])
+def test_pending_account_cannot_bypass_approval_by_selecting_a_portal(app_client, portal):
+    c = app_client
+    details = registration_details()
+    post(c, "/api/auth/logout", {})
+    assert post(c, "/api/auth/register", details).status_code == 201
+    result = post(c, "/api/auth/login", {"username":details["username"],"password":details["password"],"portal":portal})
+    assert result.status_code == 403
+    assert "awaiting administrator approval" in result.json()["detail"]
+    assert "set-cookie" not in result.headers
+    assert c.get("/api/auth/status").json()["user"] is None

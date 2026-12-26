@@ -45,6 +45,7 @@ const names = ['Pharmacy Tester','Stock Owner'];
   async function login(username){
     // Registration has the same field labels; wait for its replacement before typing.
     await page.getByRole('heading',{name:'Sign in to DawaRakshak',exact:true}).waitFor();
+    await page.getByRole('radio',{name:username==='admin'?'Administrator':'Pharmacy team',exact:true}).check();
     await page.getByLabel('Username',{exact:true}).fill(username);
     await page.getByLabel('Password',{exact:true}).fill(password);
     await page.getByRole('button',{name:'Sign in',exact:true}).click();
@@ -79,6 +80,8 @@ const names = ['Pharmacy Tester','Stock Owner'];
     assert.equal(new URL(page.url()).pathname,'/login');
     assert.equal(new URL(page.url()).searchParams.get('next'),'/pharmacy/inventory');
     assert.equal(await page.getByLabel('Your full name',{exact:true}).count(),0);
+    assert.equal(await page.getByRole('radio',{name:'Pharmacy team',exact:true}).isChecked(),true);
+    assert.equal(await page.getByRole('radio',{name:'Administrator',exact:true}).isVisible(),true);
     await page.getByRole('button',{name:'Show password',exact:true}).click();
     assert.equal(await page.getByLabel('Password',{exact:true}).getAttribute('type'),'text');
     await page.getByRole('button',{name:'Hide password',exact:true}).click();
@@ -104,6 +107,29 @@ const names = ['Pharmacy Tester','Stock Owner'];
     await addUser('owner',names[1],'staff');
     console.log('PASS create staff account');
     await logout();
+    await page.getByRole('radio',{name:'Administrator',exact:true}).check();
+    await page.getByLabel('Username',{exact:true}).fill('owner');
+    await page.getByLabel('Password',{exact:true}).fill(password);
+    await page.getByRole('button',{name:'Sign in',exact:true}).click();
+    await page.getByText('This account does not have administrator access. Choose Pharmacy team to sign in.',{exact:true}).waitFor();
+    assert.equal(await page.getByRole('navigation',{name:'Main',exact:true}).count(),0);
+    await page.getByRole('radio',{name:'Pharmacy team',exact:true}).check();
+    assert.equal(await page.getByLabel('Password',{exact:true}).inputValue(),'');
+    assert.equal(await page.getByRole('alert').count(),0);
+    await login('owner');
+    assert((await page.locator('.account-menu').innerText()).includes('Pharmacy staff'));
+    await logout();
+    await page.getByLabel('Username',{exact:true}).fill('admin');
+    await page.getByLabel('Password',{exact:true}).fill(password);
+    await page.getByRole('button',{name:'Sign in',exact:true}).click();
+    await page.getByText('This is an administrator account. Choose Administrator to sign in.',{exact:true}).waitFor();
+    assert.equal(await page.getByRole('navigation',{name:'Main',exact:true}).count(),0);
+    await login('admin');
+    assert((await page.locator('.account-menu').innerText()).includes('Administrator'));
+    await nav('Settings');
+    await page.getByRole('heading',{name:'Staff accounts',exact:true}).waitFor();
+    await logout();
+    console.log('PASS Administrator and Pharmacy team sign-in, access mismatch guidance and assigned role display');
     await page.getByRole('link',{name:'Create account',exact:true}).click();
     await page.getByRole('heading',{name:'Create your account',exact:true}).waitFor();
     assert.equal(new URL(page.url()).pathname,'/register');
@@ -255,8 +281,11 @@ const names = ['Pharmacy Tester','Stock Owner'];
     await page.getByText('The username or password is incorrect.',{exact:true}).waitFor();
     for(const viewport of [{width:390,height:844},{width:768,height:1024}]){
       await page.setViewportSize(viewport);
-      const bounds=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:innerWidth}));
-      assert(bounds.scroll<=bounds.width+1,'Horizontal overflow on login');
+      for(const portal of ['Administrator','Pharmacy team']){
+        await page.getByRole('radio',{name:portal,exact:true}).check();
+        const bounds=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:innerWidth}));
+        assert(bounds.scroll<=bounds.width+1,'Horizontal overflow on '+portal+' login');
+      }
     }
     await page.screenshot({path:path.join(artifacts,'login-mobile.png'),fullPage:true});
     await page.goto(url+'/login?next='+encodeURIComponent('https://example.com'));

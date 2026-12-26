@@ -61,10 +61,12 @@ Keep the server terminal open while using the application. Press **Ctrl+C** to s
 | First use on a new installation | Choose **Set up workspace** to create the first administrator account. Setup is available only before an administrator exists. |
 | Joining an existing workspace | Choose **Create account** and enter your full name, username, password and password confirmation. |
 | Approving a registration | An administrator opens **Settings → Staff accounts**, assigns a role and selects **Approve account**. |
-| Returning to the application | Sign in with your own username and password. Protected links return you to the requested workspace after sign-in. |
+| Returning to the application | Choose **Administrator** or **Pharmacy team**, then enter your own username and password. Protected links return you to the requested workspace after sign-in. |
 | Recovering access | Contact the workspace administrator to check your username or reset your password. |
 
 New accounts remain pending until approved and receive no workspace access during that period. Registrants cannot assign their own roles. Account creation requires a password of at least 12 characters.
+
+**Pharmacy team** covers staff and pharmacist reviewers. The selected sign-in option is checked against the account's assigned role; choosing the other option shows guidance to switch before signing in.
 
 Administrators can also create accounts directly in Settings. The last active administrator cannot be disabled or demoted.
 
@@ -182,7 +184,7 @@ Browser checks create a disposable database and start their own server on an ava
 - `DAWA_BROWSER_EXECUTABLE` selects another Chromium-based browser.
 - `pnpm --dir web dev` starts the frontend development server with API calls proxied to port 8765.
 
-[GitHub Actions](https://github.com/Pranay207/DawaRakshak-AI/actions/workflows/test.yml) runs the API suite on Python 3.10 and 3.12, builds the frontend and checks the browser workflow with Chromium. The latest recorded local verification includes **53 passing API tests** and a complete browser walkthrough. See [VERIFICATION.md](VERIFICATION.md) for coverage and reproduction details.
+[GitHub Actions](https://github.com/Pranay207/DawaRakshak-AI/actions/workflows/test.yml) runs the API suite on Python 3.10 and 3.12, builds the frontend and checks the browser workflow with Chromium. The latest recorded local verification includes **63 passing API tests** and a complete browser walkthrough. See [VERIFICATION.md](VERIFICATION.md) for coverage and reproduction details.
 
 ### Repository guide
 

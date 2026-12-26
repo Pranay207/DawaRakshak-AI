@@ -25,6 +25,9 @@ class Credentials(Input):
     username: str = Field(min_length=3, max_length=64)
     password: Password = Field(min_length=1, max_length=128)
 
+class SignInInput(Credentials):
+    portal: Literal["admin", "team"] | None = None
+
 class RegistrationInput(Credentials):
     name: str = Field(min_length=2, max_length=100)
     password: Password = Field(min_length=12, max_length=128)
@@ -128,7 +131,7 @@ def attach_operations(app, unpack, persist_import):
             return {"created": True, "requires_approval": True, "username": user.username, "name": user.name}
 
     @app.post("/api/auth/login")
-    def login(details: Credentials, response: Response):
+    def login(details: SignInInput, response: Response):
         import time
         with write_session(engine()) as session:
             attempts = getattr(app.state, "login_attempts", [])
@@ -149,6 +152,10 @@ def attach_operations(app, unpack, persist_import):
             if not user.active or user.role not in ("admin", "reviewer", "staff"):
                 attempts.append(time.monotonic())
                 raise HTTPException(401, "The username or password is incorrect.")
+            if details.portal == "admin" and user.role != "admin":
+                raise HTTPException(403, "This account does not have administrator access. Choose Pharmacy team to sign in.")
+            if details.portal == "team" and user.role == "admin":
+                raise HTTPException(403, "This is an administrator account. Choose Administrator to sign in.")
             app.state.login_attempts = []
             return sign_in(session, user, response)
 

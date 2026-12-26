@@ -2,7 +2,7 @@
 
 Verified with the built React interface and FastAPI server on Windows.
 
-- Python API/workflow suite: **53 tests passed**. Two upstream deprecation warnings were reported; no test failures.
+- Python API/workflow suite: **63 tests passed**. Two upstream deprecation warnings were reported; no test failures.
 - Frontend: TypeScript check and Vite production build passed.
 - Browser: Microsoft Edge, controlled with Playwright, using a separate temporary database on an automatically selected available port. All workflow checks passed with zero browser runtime errors.
 - Mobile and tablet layouts: 390 x 844 and 768 x 1024 pixels; inventory, review, LASA register, actions, photos, evidence and settings had no page-wide horizontal overflow.
@@ -30,8 +30,9 @@ Verified with the built React interface and FastAPI server on Windows.
 18. Open `/login` and `/setup` directly, confirm separate forms, verify first-time password confirmation, and return to the requested workspace after sign-in.
 19. Confirm configured installations cannot repeat setup, invalid credentials leave the user on login, and external return URLs stay inside the app.
 20. Register a personal account from the sign-in page, check duplicate usernames and password confirmation, verify access is blocked pending approval, approve the request as an administrator, then sign in with the personal credentials and assigned staff permissions.
+21. Choose Administrator or Pharmacy team on the sign-in page; reject a valid account under the wrong option without creating a session, switch options and sign in successfully, and confirm the assigned role in the workspace. Both choices fit the mobile and tablet layouts.
 
-Additional API tests cover stale import/review/action versions, removal confirmation and archived history, rejected CSVs, file/mapping/workspace binding, unit normalisation, missing data, account roles and forged reviewer identity, last-administrator protection, duplicate/cross-workspace photo access, corrupt-backup rejection, photo recovery, backup session invalidation, expired sessions, registration privilege controls and attempt limits, pending-account persistence across restarts, exact password preservation, password reset and account disablement, malformed benchmark rows, invalid image formats, application JSON integrity on restore, manual action reopening and administration-route differences.
+Additional API tests cover stale import/review/action versions, removal confirmation and archived history, rejected CSVs, file/mapping/workspace binding, unit normalisation, missing data, account roles and forged reviewer identity, last-administrator protection, duplicate/cross-workspace photo access, corrupt-backup rejection, photo recovery, backup session invalidation, expired sessions, registration privilege controls and attempt limits, pending-account persistence across restarts, exact password preservation, password reset and account disablement, malformed benchmark rows, invalid image formats, application JSON integrity on restore, manual action reopening and administration-route differences. Sign-in tests cover all assigned roles, both wrong-option directions, generic invalid-password responses and pending-account rejection under either option; existing API clients that omit the option retain their assigned permissions.
 
 ## Reproduce the checks
 

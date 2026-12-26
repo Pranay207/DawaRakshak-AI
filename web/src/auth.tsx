@@ -10,6 +10,7 @@ export interface User { id: number; username: string; name: string; role: 'admin
 interface AuthStatus { setup_required: boolean; user: User | null }
 interface RegistrationResult { created: boolean; requires_approval: boolean; username: string; name: string }
 type AccessMode = 'login' | 'setup' | 'register'
+type SignInPortal = 'admin' | 'team'
 const UserContext = createContext<User | null>(null)
 export function useUser() { return useContext(UserContext)! }
 
@@ -85,6 +86,7 @@ function AccessForm({ mode, setupAvailable, destination, done }: {
   const creating = setup || registering
   const previous = useLocation().state as { registeredUsername?: string } | null
   const [username, setUsername] = useState(!creating && typeof previous?.registeredUsername === 'string' ? previous.registeredUsername : '')
+  const [portal, setPortal] = useState<SignInPortal>('team')
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
@@ -94,7 +96,7 @@ function AccessForm({ mode, setupAvailable, destination, done }: {
   const [created, setCreated] = useState<RegistrationResult | null>(null)
   const save = useMutation({
     mutationFn: () => post<User>('/api/auth/' + (setup ? 'setup' : 'login'), {
-      username, password, ...(setup ? { name, role: 'admin' } : {}),
+      username, password, ...(setup ? { name, role: 'admin' } : { portal }),
     }),
     onSuccess: done,
   })
@@ -104,6 +106,14 @@ function AccessForm({ mode, setupAvailable, destination, done }: {
     onSuccess: setCreated,
   })
   const busy = save.isPending || registration.isPending
+
+  function choosePortal(value: SignInPortal) {
+    setPortal(value)
+    setPassword('')
+    setVisible(false)
+    setError('')
+    save.reset()
+  }
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -125,7 +135,8 @@ function AccessForm({ mode, setupAvailable, destination, done }: {
         ? 'Your personal account has been registered. An administrator needs to approve your access before you can sign in.'
         : setup ? 'Create the first administrator account for this computer. Your existing stock and reviews will be kept.'
         : registering ? 'Register with your own details. Your workspace administrator will review your request and assign the appropriate access.'
-        : 'Access your inventory, review medicine pairs and follow up on safety actions.'}</p>
+        : portal === 'admin' ? 'Sign in as an administrator to approve users, manage accounts and oversee your workspace.'
+        : 'Sign in as pharmacy staff or a pharmacist reviewer to work with inventory, medicine pairs and follow-up actions.'}</p>
 
       {created
         ? <div className="registration-success">
@@ -137,6 +148,20 @@ function AccessForm({ mode, setupAvailable, destination, done }: {
         : <form onSubmit={submit} aria-label={setup ? 'Create administrator account' : registering ? 'Create account' : 'Sign in'}>
         <fieldset className="access-fields" disabled={busy}>
           <legend className="sr-only">{creating ? 'Account details' : 'Sign-in details'}</legend>
+          {!creating && <fieldset className="login-role-choice" aria-describedby="login-role-hint">
+            <legend>Sign in as</legend>
+            <label className={'login-role-option' + (portal === 'admin' ? ' selected' : '')}>
+              <input type="radio" name="sign-in-portal" value="admin" aria-label="Administrator" checked={portal === 'admin'}
+                onChange={() => choosePortal('admin')} />
+              <span><strong>Administrator</strong><small>User approvals &amp; access</small></span>
+            </label>
+            <label className={'login-role-option' + (portal === 'team' ? ' selected' : '')}>
+              <input type="radio" name="sign-in-portal" value="team" aria-label="Pharmacy team" checked={portal === 'team'}
+                onChange={() => choosePortal('team')} />
+              <span><strong>Pharmacy team</strong><small>Staff &amp; reviewers</small></span>
+            </label>
+          </fieldset>}
+          {!creating && <p id="login-role-hint" className="login-role-hint">Use the access assigned to your account by your workspace administrator.</p>}
           {creating && <label className="field">
             <span>Your full name</span>
             <input required minLength={2} maxLength={100} value={name} onChange={e => setName(e.target.value)} autoComplete="name" />
@@ -169,7 +194,7 @@ function AccessForm({ mode, setupAvailable, destination, done }: {
           {error && <Notice tone="error">{error}</Notice>}
           {save.isError && <Notice tone="error">{save.error.message}</Notice>}
           {registration.isError && <Notice tone="error">{registration.error.message}</Notice>}
-          <button className="button button-primary access-submit" disabled={save.isPending}>
+          <button className="button button-primary access-submit" disabled={busy}>
             {busy ? 'Please wait…' : setup ? 'Create workspace' : registering ? 'Create account' : 'Sign in'}<ArrowRight size={17} aria-hidden="true" />
           </button>
         </fieldset>
