@@ -489,3 +489,21 @@ tbody td:last-child { padding-right: 16px; }
 @media(max-width:1100px) { .mapping-grid {grid-template-columns:repeat(2,minmax(0,1fr))} .sidebar {overflow:auto} }
 @media(max-width:900px) { .account-menu { grid-column:1 / -1; padding:0; display:flex; gap:10px; align-items:center; margin:0; } .account-menu small {margin:0} .account-menu .text-button {margin:0 0 0 auto} }
 @media(max-width:600px) { .form-grid,.mapping-grid,.photo-grid {grid-template-columns:1fr} .package-disclosure .photo-grid {grid-template-columns:repeat(2,minmax(0,1fr))} .package-viewer img {height:230px} .inline-form .button {flex:1 1 auto} .auth-card {padding:24px} .account-menu {font-size:.75rem} .account-menu small {font-size:.67rem} .task-card {padding:16px} .backup-list > div {align-items:flex-start} .user-row .field {flex:1 1 140px} }
+
+
+/* Separate sign-in and initial setup screens. */
+.access-fields { border:0; padding:0; margin:20px 0 0; min-width:0; }
+.access-label { font-weight:600; color:var(--ink); }
+.password-control { position:relative; min-width:0; }
+.password-control input { padding-right:46px; }
+.password-toggle { position:absolute; right:3px; top:3px; display:grid; place-items:center; width:36px; height:34px; border:0; border-radius:4px; background:transparent; color:#49695e; }
+.password-toggle:hover { background:#edf5f0; }
+.access-submit { width:100%; margin-top:8px; justify-content:center; }
+.access-back { margin-top:20px; }
+.login-support { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:6px 10px; margin-top:18px; font-size:.76rem; color:var(--muted); line-height:1.5; }
+.login-support .text-button { font-size:.76rem; }
+.first-time-setup { background:#f2f8f4; border:1px solid #d8e7dc; border-radius:8px; padding:14px; margin-top:20px; font-size:.82rem; line-height:1.55; }
+.first-time-setup p { margin:5px 0 8px; color:var(--muted); }
+.auth-local { display:flex; align-items:center; justify-content:center; gap:6px; margin-top:24px; padding-top:18px; border-top:1px solid var(--line); color:#597066; font-size:.74rem; }
+.auth-card .auth-safety { margin-top:12px; text-align:center; font-size:.72rem; }
+@media(max-width:480px) { .auth-wrap {padding:18px 12px} .auth-card {padding:24px 20px} .auth-card h1 {font-size:1.55rem} }

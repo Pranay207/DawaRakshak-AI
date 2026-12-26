@@ -2,7 +2,7 @@
 
 Verified with the built React interface and FastAPI server on Windows.
 
-- Python API/workflow suite: **35 tests passed**. Two upstream deprecation warnings were reported; no test failures.
+- Python API/workflow suite: **38 tests passed**. Two upstream deprecation warnings were reported; no test failures.
 - Frontend: TypeScript check and Vite production build passed.
 - Browser: Microsoft Edge, controlled with Playwright, using a separate temporary database on an automatically selected available port. All workflow checks passed with zero browser runtime errors.
 - Mobile and tablet layouts: 390 x 844 and 768 x 1024 pixels; inventory, review, LASA register, actions, photos, evidence and settings had no page-wide horizontal overflow.
@@ -27,6 +27,8 @@ Verified with the built React interface and FastAPI server on Windows.
 15. Confirm that restoration signs out the session and that the restored administrator can sign in.
 16. Change the administrator password through the visible form, confirm sign-out and sign in with the new password.
 17. Exercise the mobile and tablet layouts.
+18. Open `/login` and `/setup` directly, confirm separate forms, verify first-time password confirmation, and return to the requested workspace after sign-in.
+19. Confirm configured installations cannot repeat setup, invalid credentials leave the user on login, and external return URLs stay inside the app.
 
 Additional API tests cover stale import/review/action versions, removal confirmation and archived history, rejected CSVs, file/mapping/workspace binding, unit normalisation, missing data, account roles and forged reviewer identity, last-administrator protection, duplicate/cross-workspace photo access, corrupt-backup rejection, photo recovery, backup session invalidation, expired sessions, exact password preservation, password reset and account disablement, malformed benchmark rows, invalid image formats, application JSON integrity on restore, manual action reopening and administration-route differences.
 

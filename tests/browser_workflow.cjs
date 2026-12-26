@@ -43,7 +43,7 @@ const names = ['Pharmacy Tester','Stock Owner'];
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   async function login(username){await page.getByLabel('Username',{exact:true}).fill(username);await page.getByLabel('Password',{exact:true}).fill(password);await page.getByRole('button',{name:'Sign in',exact:true}).click();await page.getByRole('navigation',{name:'Main',exact:true}).waitFor();}
-  async function logout(){await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.getByRole('heading',{name:'Welcome back'}).waitFor();}
+  async function logout(){await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.getByRole('heading',{name:'Sign in to DawaRakshak',exact:true}).waitFor();}
   async function nav(name){await page.getByRole('navigation',{name:'Main',exact:true}).getByRole('link',{name,exact:false}).click();await page.getByRole('heading',{name:name==='Settings'?'Workspace settings':name,exact:true,level:1}).waitFor();}
   async function importFile(payload){
     await nav('Inventory');
@@ -68,13 +68,31 @@ const names = ['Pharmacy Tester','Stock Owner'];
   try{
     for(let attempt=0;attempt<40;attempt++){try{const r=await fetch(url+'/api/health');if(r.ok)break;}catch{} await new Promise(resolve=>setTimeout(resolve,250));}
     await page.goto(url+'/pharmacy/inventory');
+    await page.getByRole('heading',{name:'Sign in to DawaRakshak',exact:true}).waitFor();
+    assert.equal(new URL(page.url()).pathname,'/login');
+    assert.equal(new URL(page.url()).searchParams.get('next'),'/pharmacy/inventory');
+    assert.equal(await page.getByLabel('Your full name',{exact:true}).count(),0);
+    await page.getByRole('button',{name:'Show password',exact:true}).click();
+    assert.equal(await page.getByLabel('Password',{exact:true}).getAttribute('type'),'text');
+    await page.getByRole('button',{name:'Hide password',exact:true}).click();
+    await page.screenshot({path:path.join(artifacts,'login.png'),fullPage:true});
+    await page.getByRole('link',{name:'Set up workspace',exact:true}).click();
+    await page.getByRole('heading',{name:'Set up your workspace'}).waitFor();
+    assert.equal(new URL(page.url()).pathname,'/setup');
+    await page.getByRole('link',{name:'Back to sign in',exact:true}).click();
+    await page.getByRole('heading',{name:'Sign in to DawaRakshak',exact:true}).waitFor();
+    await page.getByRole('link',{name:'Set up workspace',exact:true}).click();
     await page.getByRole('heading',{name:'Set up your workspace'}).waitFor();
     await page.getByLabel('Your full name',{exact:true}).fill(names[0]);
     await page.getByLabel('Username',{exact:true}).fill('admin');
     await page.getByLabel('Password',{exact:true}).fill(password);
+    await page.getByLabel('Confirm password',{exact:true}).fill('Mismatched-Password-2026');
+    await page.getByRole('button',{name:'Create workspace',exact:true}).click();
+    await page.getByText('The passwords do not match. Please enter them again.',{exact:true}).waitFor();
+    await page.getByLabel('Confirm password',{exact:true}).fill(password);
     await page.getByRole('button',{name:'Create workspace',exact:true}).click();
     await page.getByRole('heading',{name:'Inventory',exact:true,level:1}).waitFor();
-    console.log('PASS first-time setup and authentication');
+    console.log('PASS dedicated login/setup routes, password visibility, confirmation and deep-link return');
     await nav('Settings');
     await addUser('owner',names[1],'staff');
     console.log('PASS create staff account');
@@ -161,7 +179,7 @@ const names = ['Pharmacy Tester','Stock Owner'];
     await page.getByLabel('Type RESTORE to confirm',{exact:true}).fill('RESTORE');
     await page.getByLabel('Your administrator password',{exact:true}).fill(password);
     await page.getByRole('button',{name:'Restore backup and sign out',exact:true}).click();
-    await page.getByRole('heading',{name:'Welcome back',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'Sign in to DawaRakshak',exact:true}).waitFor();
     await login('admin');await nav('Settings');
     assert.equal(await page.locator('.users-list').getByText('temporary',{exact:true}).count(),0);
     await page.screenshot({path:path.join(artifacts,'settings.png'),fullPage:true});
@@ -171,10 +189,34 @@ const names = ['Pharmacy Tester','Stock Owner'];
     const changedPassword='Changed-Browser-Password-2026';
     await page.getByLabel('New password',{exact:true}).fill(changedPassword);
     await page.getByRole('button',{name:'Change password and sign out',exact:true}).click();
-    await page.getByRole('heading',{name:'Welcome back',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'Sign in to DawaRakshak',exact:true}).waitFor();
     password=changedPassword;
     await login('admin');
     console.log('PASS password change and reauthentication');
+    await logout();
+    assert.equal(new URL(page.url()).pathname,'/login');
+    await page.goto(url+'/setup');
+    await page.getByRole('heading',{name:'Sign in to DawaRakshak',exact:true}).waitFor();
+    assert.equal(new URL(page.url()).pathname,'/login');
+    assert.equal(await page.getByRole('button',{name:'Create workspace',exact:true}).count(),0);
+    await page.getByRole('button',{name:'Trouble signing in?',exact:true}).click();
+    await page.getByText('Contact your workspace administrator to check your username or reset your password.',{exact:true}).waitFor();
+    await page.getByLabel('Username',{exact:true}).fill('admin');
+    await page.getByLabel('Password',{exact:true}).fill('Incorrect-Password-2026');
+    await page.getByRole('button',{name:'Sign in',exact:true}).click();
+    await page.getByText('The username or password is incorrect.',{exact:true}).waitFor();
+    for(const viewport of [{width:390,height:844},{width:768,height:1024}]){
+      await page.setViewportSize(viewport);
+      const bounds=await page.evaluate(()=>({scroll:document.documentElement.scrollWidth,width:innerWidth}));
+      assert(bounds.scroll<=bounds.width+1,'Horizontal overflow on login');
+    }
+    await page.screenshot({path:path.join(artifacts,'login-mobile.png'),fullPage:true});
+    await page.goto(url+'/login?next='+encodeURIComponent('https://example.com'));
+    await login('admin');
+    assert.equal(new URL(page.url()).origin,new URL(url).origin);
+    assert.equal(new URL(page.url()).pathname,'/practice/review');
+    console.log('PASS sign-out routing, setup lockout, invalid credentials, responsive login and local-only return');
+
     for(const viewport of [{width:390,height:844},{width:768,height:1024}]){
       await page.setViewportSize(viewport);
       for(const name of ['Inventory','Review queue','LASA register','Follow-up actions','Package photos','Evidence & screening','Settings']){

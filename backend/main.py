@@ -335,6 +335,8 @@ def create_app(database_path: Path | None = None) -> FastAPI:
         return Response("Build the interface in the web folder with pnpm install and pnpm build.", status_code=503)
 
     @app.get("/", include_in_schema=False)
+    @app.get("/login", include_in_schema=False)
+    @app.get("/setup", include_in_schema=False)
     def index():
         return frontend()
 

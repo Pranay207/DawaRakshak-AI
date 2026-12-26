@@ -356,3 +356,20 @@ def test_task_owner_permissions_manual_reopen_and_export(app_client):
     assert new_completion.status_code == 200
     login(c)
     assert change_task(c, new_completion.json(), "verify").status_code == 200
+
+
+@pytest.mark.parametrize("route", ["/", "/login", "/setup"])
+def test_auth_pages_are_directly_accessible_without_a_session(tmp_path, monkeypatch, route):
+    import backend.main as application
+    build = tmp_path / "frontend"
+    (build / "assets").mkdir(parents=True)
+    (build / "index.html").write_text("<!doctype html><title>DawaRakshak</title>", encoding="utf-8")
+    monkeypatch.setattr(application, "DIST", build)
+    with TestClient(create_app(tmp_path / "public-pages.sqlite3"), base_url="http://localhost") as c:
+        response = c.get(route)
+        assert response.status_code == 200
+        assert response.headers["content-type"].startswith("text/html")
+        assert "DawaRakshak" in response.text
+        assert response.headers["cache-control"] == "no-store"
+        assert c.get("/api/pharmacy/inventory").status_code == 401
+        assert c.get("/api/auth/status").json()["setup_required"] is True

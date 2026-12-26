@@ -13,11 +13,11 @@ Alternatively:
 & './start_app.ps1'
 ```
 
-Open http://127.0.0.1:8765/. On first use, create your administrator account with a password of at least 12 characters. Existing inventory and reviews are retained. Keep the server terminal open; Ctrl+C stops it. Relaunching reopens the same database.
+Open http://127.0.0.1:8765/login to sign in. On a new installation, choose **Set up workspace** to open `/setup` and create the first administrator account with a password of at least 12 characters. Setup includes password confirmation and is available only before an administrator exists. Other staff accounts are created by an administrator in Settings. Existing inventory and reviews are retained. Keep the server terminal open; Ctrl+C stops it. Relaunching reopens the same database.
 
 ## Complete workflow
 
-1. Sign in. **Practice** contains illustrative inventory; **Pharmacy** starts empty and remains separate.
+1. Sign in at `/login`. Protected workspace links return there when signed out and resume the requested page after sign-in. **Practice** contains illustrative inventory; **Pharmacy** starts empty and remains separate.
 2. In **Inventory**, choose a CSV UTF-8 export, match its columns and optionally save that mapping. Item code and medicine name are required. Ingredient, strength, form, shelf, manufacturer, route and package version are supported. Inspect the mapped sample rows and before/after changes, then apply. Unmapped columns are discarded, never saved. Do not upload patient records.
 3. **Add or update** preserves items absent from the CSV; **Replace full list** removes them only after explicit confirmation. A missing column preserves existing values; a blank cell in a mapped column clears the value. Use stable, unique codes per product/bin. Duplicate codes are rejected. Limit: 2 MB and 2,000 items.
 4. In **Review queue**, compare stock details, source references, photos and change history. A reviewer confirms, dismisses with a reason, or requests more information. Reviewer identity comes from the signed-in account. Previous decisions remain in history. Stock/package changes reopen affected reviews.

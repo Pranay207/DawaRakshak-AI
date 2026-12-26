@@ -1,53 +1,191 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode, FormEvent } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ShieldPlus } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, ShieldPlus } from 'lucide-react'
 import { post, request } from './api'
 import { Loading, Notice } from './components'
 
 export interface User { id: number; username: string; name: string; role: 'admin' | 'reviewer' | 'staff'; active: boolean }
+interface AuthStatus { setup_required: boolean; user: User | null }
 const UserContext = createContext<User | null>(null)
 export function useUser() { return useContext(UserContext)! }
 
+function returnPath(value: string | null): string {
+  // Only recognised, local workspace routes can be a post-login destination.
+  if (value && !/[\r\n\\]/.test(value) &&
+    /^\/(practice|pharmacy)\/(inventory|review|register|actions|photos|evidence|settings)(\?[^#]*)?$/.test(value)) return value
+  return '/practice/review'
+}
+
+function authPath(page: 'login' | 'setup', destination: string | null): string {
+  return '/' + page + (destination ? '?next=' + encodeURIComponent(returnPath(destination)) : '')
+}
+
 export function AuthGate({ children }: { children: ReactNode }) {
   const client = useQueryClient()
-  const status = useQuery({ queryKey: ['auth'], queryFn: () => request<{ setup_required: boolean; user: User | null }>('/api/auth/status'), staleTime: 0 })
+  const location = useLocation()
+  const status = useQuery({
+    queryKey: ['auth'],
+    queryFn: () => request<AuthStatus>('/api/auth/status'),
+    staleTime: 0,
+  })
+  const isLogin = location.pathname === '/login'
+  const isSetup = location.pathname === '/setup'
+  const destination = new URLSearchParams(location.search).get('next')
+
   useEffect(() => {
-    const expired = () => { client.setQueryData(['auth'], {setup_required:false,user:null}); client.removeQueries({predicate:q=>q.queryKey[0]!=='auth'}); void client.invalidateQueries({ queryKey: ['auth'] }) }
+    const expired = () => {
+      client.setQueryData(['auth'], { setup_required: false, user: null })
+      client.removeQueries({ predicate: query => query.queryKey[0] !== 'auth' })
+      void client.invalidateQueries({ queryKey: ['auth'] })
+    }
     window.addEventListener('dawa-session-expired', expired)
     return () => window.removeEventListener('dawa-session-expired', expired)
   }, [client])
+
+  useEffect(() => {
+    if (isLogin || isSetup) document.title = (isSetup ? 'Set up workspace' : 'Sign in') + ' | DawaRakshak'
+  }, [isLogin, isSetup])
+
   if (status.isPending) return <div className="auth-wrap"><Loading text="Opening your workspace…" /></div>
   if (status.isError) return <div className="auth-wrap"><Notice tone="error">{status.error.message} <button className="text-button" onClick={() => status.refetch()}>Retry</button></Notice></div>
-  if (!status.data.user) return <SignIn setup={status.data.setup_required} done={(user) => { client.removeQueries({predicate:q=>q.queryKey[0]!=='auth'}); client.setQueryData(['auth'], {setup_required:false,user}) }} />
+
+  if (!status.data.user) {
+    if (!isLogin && !isSetup) {
+      const requested = location.pathname === '/' ? null : location.pathname + location.search
+      return <Navigate replace to={authPath('login', requested)} />
+    }
+    if (isSetup && !status.data.setup_required) return <Navigate replace to={authPath('login', destination)} />
+    return <AccessForm
+      key={isSetup ? 'setup' : 'login'}
+      setup={isSetup}
+      setupAvailable={status.data.setup_required}
+      destination={destination}
+      done={user => {
+        client.removeQueries({ predicate: query => query.queryKey[0] !== 'auth' })
+        client.setQueryData(['auth'], { setup_required: false, user })
+      }}
+    />
+  }
+
+  if (isLogin || isSetup) return <Navigate replace to={returnPath(destination)} />
   return <UserContext.Provider value={status.data.user}>{children}</UserContext.Provider>
 }
 
-function SignIn({ setup, done }: { setup: boolean; done: (user:User) => void }) {
+function AccessForm({ setup, setupAvailable, destination, done }: {
+  setup: boolean; setupAvailable: boolean; destination: string | null; done: (user: User) => void;
+}) {
   const [username, setUsername] = useState('')
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
-  const save = useMutation({ mutationFn: () => post<User>('/api/auth/' + (setup ? 'setup' : 'login'), { username, password, ...(setup ? { name, role: 'admin' } : {}) }), onSuccess: done })
-  function submit(event: FormEvent) { event.preventDefault(); save.mutate() }
+  const [confirmation, setConfirmation] = useState('')
+  const [visible, setVisible] = useState(false)
+  const [help, setHelp] = useState(false)
+  const [error, setError] = useState('')
+  const save = useMutation({
+    mutationFn: () => post<User>('/api/auth/' + (setup ? 'setup' : 'login'), {
+      username, password, ...(setup ? { name, role: 'admin' } : {}),
+    }),
+    onSuccess: done,
+  })
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    if (setup && password !== confirmation) {
+      setError('The passwords do not match. Please enter them again.')
+      return
+    }
+    setError('')
+    save.mutate()
+  }
+
   return <main className="auth-wrap">
-    <form className="paper auth-card" onSubmit={submit}>
-      <div className="auth-brand"><ShieldPlus size={30} /><strong>DawaRakshak</strong></div>
+    <section className="paper auth-card" aria-labelledby="access-heading">
+      <div className="auth-brand"><ShieldPlus size={30} aria-hidden="true" /><strong>DawaRakshak</strong></div>
       <p className="eyebrow">LOCAL PHARMACY WORKSPACE</p>
-      <h1>{setup ? 'Set up your workspace' : 'Welcome back'}</h1>
-      <p className="muted">{setup ? 'Create the administrator account for this computer. Your existing stock and reviews will be kept.' : 'Sign in to review stock, manage actions and maintain your LASA register.'}</p>
-      {setup && <label className="field"><span>Your full name</span><input required minLength={2} maxLength={100} value={name} onChange={e => setName(e.target.value)} autoComplete="name" /></label>}
-      <label className="field"><span>Username</span><input required minLength={3} maxLength={64} value={username} onChange={e => setUsername(e.target.value)} autoComplete="username" pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,63}" /></label>
-      <label className="field"><span>Password</span><input aria-label="Password" required type="password" minLength={setup ? 12 : 1} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} autoComplete={setup ? 'new-password' : 'current-password'} />{setup && <small>Use at least 12 characters. Keep this password somewhere you can recover it.</small>}</label>
-      {save.isError && <Notice tone="error">{save.error.message}</Notice>}
-      <button className="button button-primary" disabled={save.isPending}>{save.isPending ? 'Please wait…' : setup ? 'Create workspace' : 'Sign in'}</button>
-      <p className="muted small">Stock screening supports pharmacist review. It does not authorise dispensing or establish that a medicine is safe.</p>
-    </form>
+      <h1 id="access-heading">{setup ? 'Set up your workspace' : 'Sign in to DawaRakshak'}</h1>
+      <p className="muted">{setup
+        ? 'Create the first administrator account for this computer. Your existing stock and reviews will be kept.'
+        : 'Access your inventory, review medicine pairs and follow up on safety actions.'}</p>
+
+      <form onSubmit={submit} aria-label={setup ? 'Create administrator account' : 'Sign in'}>
+        <fieldset className="access-fields" disabled={save.isPending}>
+          <legend className="sr-only">{setup ? 'Administrator details' : 'Sign-in details'}</legend>
+          {setup && <label className="field">
+            <span>Your full name</span>
+            <input required minLength={2} maxLength={100} value={name} onChange={e => setName(e.target.value)} autoComplete="name" />
+          </label>}
+          <label className="field">
+            <span>Username</span>
+            <input required minLength={3} maxLength={64} value={username} onChange={e => setUsername(e.target.value)}
+              autoComplete="username" autoCapitalize="none" spellCheck={false}
+              pattern="[A-Za-z0-9][A-Za-z0-9._-]{2,63}" placeholder="Your username" />
+          </label>
+          <div className="field">
+            <label htmlFor="access-password" className="access-label">Password</label>
+            <div className="password-control">
+              <input id="access-password" required type={visible ? 'text' : 'password'} minLength={setup ? 12 : 1}
+                maxLength={128} value={password} onChange={e => { setPassword(e.target.value); setError('') }}
+                autoComplete={setup ? 'new-password' : 'current-password'} placeholder={setup ? 'At least 12 characters' : 'Enter your password'}
+                aria-describedby={setup ? 'password-hint' : undefined} />
+              <button type="button" className="password-toggle" aria-label={visible ? 'Hide password' : 'Show password'}
+                aria-pressed={visible} onClick={() => setVisible(!visible)}>
+                {visible ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
+              </button>
+            </div>
+            {setup && <small id="password-hint">Use at least 12 characters and keep the password somewhere you can recover it.</small>}
+          </div>
+          {setup && <label className="field">
+            <span>Confirm password</span>
+            <input required type={visible ? 'text' : 'password'} minLength={12} maxLength={128} autoComplete="new-password"
+              value={confirmation} onChange={e => { setConfirmation(e.target.value); setError('') }} />
+          </label>}
+          {error && <Notice tone="error">{error}</Notice>}
+          {save.isError && <Notice tone="error">{save.error.message}</Notice>}
+          <button className="button button-primary access-submit" disabled={save.isPending}>
+            {save.isPending ? 'Please wait…' : setup ? 'Create workspace' : 'Sign in'}<ArrowRight size={17} aria-hidden="true" />
+          </button>
+        </fieldset>
+      </form>
+
+      {setup
+        ? <Link className="inline-link access-back" to={authPath('login', destination)}><ArrowLeft size={15} aria-hidden="true" />Back to sign in</Link>
+        : <>
+          <div className="login-support">
+            <span>Use your assigned workspace account.</span>
+            <button type="button" className="text-button" aria-expanded={help} onClick={() => setHelp(!help)}>Trouble signing in?</button>
+          </div>
+          {help && <Notice>Contact your workspace administrator to check your username or reset your password.</Notice>}
+          {setupAvailable && <div className="first-time-setup">
+            <strong>First time on this computer?</strong>
+            <p>Create the administrator account once, then add staff accounts from Settings.</p>
+            <Link className="inline-link" to={authPath('setup', destination)}>Set up workspace<ArrowRight size={15} aria-hidden="true" /></Link>
+          </div>}
+        </>}
+      <p className="auth-local"><LockKeyhole size={14} aria-hidden="true" />Local workspace on this computer</p>
+      <p className="muted small auth-safety">Stock screening supports pharmacist review. It does not authorise dispensing or establish that a medicine is safe.</p>
+    </section>
   </main>
 }
 
 export function AccountMenu() {
   const user = useUser()
   const client = useQueryClient()
-  const logout = useMutation({ mutationFn: () => post('/api/auth/logout', {}), onSuccess: () => {client.setQueryData(['auth'],{setup_required:false,user:null}); client.removeQueries({predicate:q=>q.queryKey[0]!=='auth'})} })
-  return <div className="account-menu"><strong>{user.name}</strong><small>{user.role === 'reviewer' ? 'Pharmacist reviewer' : user.role === 'staff' ? 'Pharmacy staff' : 'Administrator'}</small><button className="text-button" disabled={logout.isPending} onClick={() => logout.mutate()}>Sign out</button>{logout.isError && <small role="alert">{logout.error.message}</small>}</div>
+  const location = useLocation()
+  const navigate = useNavigate()
+  const logout = useMutation({
+    mutationFn: () => post('/api/auth/logout', {}),
+    onSuccess: () => {
+      client.setQueryData(['auth'], { setup_required: false, user: null })
+      client.removeQueries({ predicate: query => query.queryKey[0] !== 'auth' })
+      navigate(authPath('login', location.pathname + location.search), { replace: true })
+    },
+  })
+  return <div className="account-menu">
+    <strong>{user.name}</strong>
+    <small>{user.role === 'reviewer' ? 'Pharmacist reviewer' : user.role === 'staff' ? 'Pharmacy staff' : 'Administrator'}</small>
+    <button className="text-button" disabled={logout.isPending} onClick={() => logout.mutate()}>Sign out</button>
+    {logout.isError && <small role="alert">{logout.error.message}</small>}
+  </div>
 }

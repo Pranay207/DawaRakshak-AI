@@ -148,13 +148,13 @@ function WorkspaceView() {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={client}>
-      <AuthGate><BrowserRouter>
+      <BrowserRouter><AuthGate>
         <Routes>
           <Route path="/" element={<Navigate replace to="/practice/review" />} />
           <Route path="/:workspace/:area" element={<WorkspaceView />} />
           <Route path="*" element={<Navigate replace to="/practice/review" />} />
         </Routes>
-      </BrowserRouter></AuthGate>
+      </AuthGate></BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,
 )
