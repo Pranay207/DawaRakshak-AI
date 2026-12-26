@@ -398,7 +398,7 @@ def attach_operations(app, unpack, persist_import):
             return {"version": LIBRARY_VERSION, "references": [{"a": a, "b": b, "label": label, "url": url} for a,b,label,url in REFERENCE_PAIRS],
                     "metrics": {"confirmed_current_pairs": confirmed, "dismissed_current_pairs": dismissed,
                                 "verified_actions": session.scalar(select(func.count()).select_from(Task).where(Task.workspace == workspace, Task.status == "verified"))},
-                    "validation": "Reference coverage and local decisions are recorded. Clinical sensitivity, specificity and harm reduction have not been established."}
+                    "validation": "Reference coverage and review decisions are recorded. Clinical sensitivity, specificity and harm reduction have not been established."}
 
 
     @app.post("/api/{workspace}/benchmark")

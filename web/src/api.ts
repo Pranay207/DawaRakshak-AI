@@ -115,7 +115,7 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
     response = await fetch(url, { ...init, headers, cache: 'no-store' })
   } catch (error) {
     if (init?.signal?.aborted) throw error
-    throw new RequestError('The local app could not connect. Please check that DawaRakshak is running and try again.', 0)
+    throw new RequestError('DawaRakshak could not connect. Please check that the application is running and try again.', 0)
   }
 
   if (!response.ok) {

@@ -135,7 +135,7 @@ def create_app(database_path: Path | None = None) -> FastAPI:
     async def local_requests(request: Request, call_next):
         if request.url.path.startswith("/api/") and request.method == "POST":
             if request.headers.get("x-dawarakshak-request") != "1":
-                return JSONResponse({"detail": "Please use the local DawaRakshak app to make changes."}, status_code=403)
+                return JSONResponse({"detail": "Please use the DawaRakshak app to make changes."}, status_code=403)
             size = request.headers.get("content-length")
             maximum = 129 * 1024 * 1024 if request.url.path == "/api/admin/restore" else 6 * 1024 * 1024 if request.url.path.endswith("/photos") else MAX_UPLOAD_BYTES + 64 * 1024
             if size and size.isdecimal() and int(size) > maximum:
@@ -146,7 +146,7 @@ def create_app(database_path: Path | None = None) -> FastAPI:
             request.state.user = user
             public = path in ("/api/auth/status", "/api/auth/setup", "/api/auth/login", "/api/auth/register")
             if not public and user is None:
-                return JSONResponse({"detail": "Please sign in to your local workspace."}, status_code=401)
+                return JSONResponse({"detail": "Please sign in to your workspace."}, status_code=401)
             if user and path.startswith("/api/admin/") and user["role"] != "admin":
                 return JSONResponse({"detail": "An administrator account is needed for this step."}, status_code=403)
             if user and request.method == "POST" and path.endswith("/reviews") and user["role"] == "staff":
@@ -183,7 +183,7 @@ def create_app(database_path: Path | None = None) -> FastAPI:
         if "locked" in str(error.orig).lower():
             return JSONResponse({"detail": "The workspace is busy. Please wait a moment and try again."}, status_code=503)
         logger.error("Local inventory database error", exc_info=error)
-        return JSONResponse({"detail": "The local inventory database could not be opened or updated."}, status_code=500)
+        return JSONResponse({"detail": "The inventory database could not be opened or updated."}, status_code=500)
 
     @app.get("/api/health")
     def health():

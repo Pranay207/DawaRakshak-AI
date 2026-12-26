@@ -108,7 +108,7 @@ function WorkspaceView() {
 
         <AccountMenu />
         <div className="sidebar-footer">
-          <div className="local-indicator"><span aria-hidden="true" /> Local workspace</div>
+          <div className="local-indicator"><span aria-hidden="true" /> Pharmacy workspace</div>
           <p>Inventory and reviews are stored on this computer.</p>
         </div>
       </aside>

@@ -129,7 +129,7 @@ function AccessForm({ mode, setupAvailable, destination, done }: {
   return <main className="auth-wrap">
     <section className="paper auth-card" aria-labelledby="access-heading">
       <div className="auth-brand"><ShieldPlus size={30} aria-hidden="true" /><strong>DawaRakshak</strong></div>
-      <p className="eyebrow">LOCAL PHARMACY WORKSPACE</p>
+      <p className="eyebrow">PHARMACY WORKSPACE</p>
       <h1 id="access-heading">{created ? 'Account created' : setup ? 'Set up your workspace' : registering ? 'Create your account' : 'Sign in to DawaRakshak'}</h1>
       <p className="muted">{created
         ? 'Your personal account has been registered. An administrator needs to approve your access before you can sign in.'
@@ -218,7 +218,7 @@ function AccessForm({ mode, setupAvailable, destination, done }: {
             <Link className="inline-link" to={authPath('setup', destination)}>Set up workspace<ArrowRight size={15} aria-hidden="true" /></Link>
           </div>}
         </>)}
-      <p className="auth-local"><LockKeyhole size={14} aria-hidden="true" />Local workspace on this computer</p>
+      <p className="auth-local"><LockKeyhole size={14} aria-hidden="true" />Pharmacy workspace</p>
       <p className="muted small auth-safety">Stock screening supports pharmacist review. It does not authorise dispensing or establish that a medicine is safe.</p>
     </section>
   </main>
