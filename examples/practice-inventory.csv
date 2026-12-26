@@ -1,0 +1,13 @@
+item_code,medicine_name,ingredient,strength,dosage_form,shelf
+DR-001,Olvance,Olmesartan,20 mg,Tablet,A-02
+DR-002,Oleanz,Olanzapine,5 mg,Tablet,A-02
+DR-003,Dopamine,Dopamine,40 mg/mL,Injection,B-01
+DR-004,Dobutamine,Dobutamine,12.5 mg/mL,Injection,B-04
+DR-005,Glimepiride,Glimepiride,1 mg,Tablet,C-03
+DR-006,Glimepiride,Glimepiride,2 mg,Tablet,C-07
+DR-007,Paracetamol,Paracetamol,500 mg,Tablet,D-01
+DR-008,Amoxicillin,Amoxicillin,500 mg,Capsule,D-04
+DR-009,Vinblastine,Vinblastine,1 mg/mL,Injection,E-02
+DR-010,Salbutamol,Salbutamol,100 mcg/dose,Inhaler,F-01
+DR-011,Cetirizine,Cetirizine,10 mg,Tablet,F-03
+DR-012,Ondansetron,Ondansetron,4 mg,Tablet,F-07
